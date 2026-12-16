@@ -153,6 +153,14 @@ def compute(df):
 
     months = [int((read["date_read"].dt.month == m).sum()) for m in range(1, 13)]
 
+    dates = read["date_read"].dropna().sort_values()
+    picks = []
+    if len(dates):
+        k = min(5, len(dates))
+        idx = [round(i * (len(dates) - 1) / max(k - 1, 1)) for i in range(k)]
+        picks = list(dict.fromkeys(
+            f"{dates.iloc[i]:%b} {dates.iloc[i].day} {dates.iloc[i].year}".upper() for i in idx))
+
     series_c = Counter(read["series_t"].dropna())
     series_rows = [(k, series_c[k]) for k in SERIES_ORDER if k in series_c] + \
                   [(k, v) for k, v in series_c.items() if k not in SERIES_ORDER]
@@ -177,6 +185,7 @@ def compute(df):
         "author": top_author,
         "author_books": author_books,
         "series": series_rows,
+        "stamps": picks,
     }
 
 
@@ -243,6 +252,90 @@ def book_card(title, row, ties):
             f'<div class="stars">{stars(row["rating"])}</div>{extra}')
 
 
+LANDING_CSS = """
+#wrapped{display:none}
+#wrapped.show{display:block;animation:fadein .7s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.landing{--rose-dark:#a8325c;--rose-mid:#ee93b3;--paper:#fff7f1;--red:#c4284f;--ink:#2b1830;--row:54px;
+  position:fixed;inset:0;z-index:50;overflow:auto;display:flex;padding:28px 14px;
+  background:#f6b8cc;transition:opacity .6s ease,visibility .6s}
+.landing.gone{opacity:0;visibility:hidden;pointer-events:none}
+.lc-frame{position:relative;margin:auto;width:min(94vw,540px);background:var(--rose-dark);padding:18px;border-radius:6px;box-shadow:0 18px 40px rgba(120,30,70,.28)}
+.lc-frame::before,.lc-frame::after{content:"";position:absolute;left:0;right:0;height:18px;
+  background:radial-gradient(circle at 50% 0,var(--rose-mid) 0 8px,transparent 9px) 0 0/26px 18px repeat-x}
+.lc-frame::before{top:0}
+.lc-frame::after{bottom:0;transform:scaleY(-1)}
+.lc-l,.lc-r{position:absolute;top:0;bottom:0;width:18px;
+  background:radial-gradient(circle at 0 50%,var(--rose-mid) 0 8px,transparent 9px) 0 0/18px 26px repeat-y}
+.lc-l{left:0}.lc-r{right:0;transform:scaleX(-1)}
+.lc-rim{background:var(--rose-mid);padding:14px}
+.lc-card{position:relative;overflow:hidden;background:var(--paper);color:var(--ink);padding:20px 18px 18px}
+.lc-title{font-family:'Special Elite','Courier New',monospace;font-weight:400;font-size:clamp(1.8rem,8vw,2.7rem);letter-spacing:.08em;text-align:center;margin:0 0 14px;color:var(--ink)}
+.lc-head{display:grid;grid-template-columns:1fr 1fr 2fr 2fr;height:56px;border:1px solid #7a5560;font-family:'Special Elite',monospace;font-size:.62rem;letter-spacing:.05em}
+.lc-head span{padding:5px 6px;border-right:1px solid #7a5560}
+.lc-head span:last-child{border-right:0;color:var(--red);font-size:1.4rem;display:flex;align-items:center;justify-content:center;letter-spacing:.04em}
+.lc-head span:nth-child(3){display:flex;align-items:flex-end;justify-content:flex-end;font-size:.58rem;color:#7a5560}
+.lc-cols,.lc-body{display:grid;grid-template-columns:88px 1fr 70px}
+.lc-cols{font-family:'Special Elite',monospace;font-size:.62rem;letter-spacing:.05em;padding:8px 0 4px;border-bottom:1px solid #7a5560;text-align:center}
+.lc-body{min-height:calc(var(--row) * 7);
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--row) - 1px),#c9b8b0 calc(var(--row) - 1px),#c9b8b0 var(--row))}
+.lc-mid{border-left:1px solid #7a5560;border-right:1px solid #7a5560;padding:0 6px}
+.st{height:var(--row);display:flex;align-items:center;justify-content:center;font-family:'Special Elite',monospace;font-size:.7rem;letter-spacing:.03em;color:#4a3a45}
+.st.red{color:var(--red);font-weight:700;transform:rotate(-2deg)}
+.lc-ask{font-family:'Caveat','Comic Sans MS',cursive;font-weight:700;font-size:clamp(1.9rem,8vw,2.5rem);line-height:var(--row);margin:0}
+.lc-btn{font-family:'Special Elite',monospace;font-size:1rem;letter-spacing:.08em;color:var(--red);background:transparent;
+  border:2.5px solid var(--red);border-radius:4px;padding:10px 16px;margin:6px 0 0 4px;cursor:pointer;transform:rotate(-2deg);transition:background .2s,color .2s}
+.lc-btn:hover,.lc-btn:focus-visible{background:var(--red);color:var(--paper);outline:none}
+.lc-note{font-family:'Caveat',cursive;font-size:1.4rem;line-height:var(--row);margin:0;color:#6b4a5c}
+.lc-foot{margin-top:14px}
+.lc-slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.lc-slam span{opacity:0;font-family:'Special Elite',monospace;font-size:clamp(2rem,10vw,3.3rem);letter-spacing:.06em;color:var(--red);
+  border:5px solid var(--red);padding:6px 16px;border-radius:6px;background:rgba(255,247,241,.55);transform:rotate(-12deg)}
+.stamped .lc-slam span{animation:slam .45s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes slam{from{opacity:0;transform:scale(2.4) rotate(-12deg)}to{opacity:.93;transform:scale(1) rotate(-12deg)}}
+@media (max-width:480px){.lc-cols,.lc-body{grid-template-columns:64px 1fr 30px}.st{font-size:.58rem}.lc-cols{font-size:.5rem}.lc-frame{padding:16px}.lc-rim{padding:10px}.lc-card{padding:16px 12px 14px}}
+@media (prefers-reduced-motion:reduce){.stamped .lc-slam span{animation-duration:.01s}.landing,#wrapped.show{transition:none;animation:none}}
+"""
+
+LANDING_JS = """<script>
+(function(){
+  var landing=document.getElementById('landing'),card=document.getElementById('lc-card'),
+      btn=document.getElementById('lc-go'),wrapped=document.getElementById('wrapped');
+  btn.addEventListener('click',function(){
+    if(card.classList.contains('stamped'))return;
+    card.classList.add('stamped');
+    setTimeout(function(){wrapped.classList.add('show');window.scrollTo(0,0);landing.classList.add('gone');},900);
+  });
+})();
+</script>"""
+
+
+def landing_html(s):
+    num = f"{date.today():%m%d%y}"
+    slots = [0, 1, 3, 5, 6]
+    rows = [""] * 7
+    for i, stamp in enumerate(s["stamps"][:len(slots)]):
+        rows[slots[i]] = (stamp, "red" if i % 2 == 0 else "")
+    left = "".join(
+        f'<div class="st {r[1]}">{escape(r[0])}</div>' if r else '<div class="st"></div>' for r in rows
+    )
+    head = f'<div class="lc-head"><span>DATE</span><span>ISSUED</span><span>{YEAR} READING</span><span>{num}</span></div>'
+    return (
+        '<div class="landing" id="landing"><div class="lc-frame"><i class="lc-l"></i><i class="lc-r"></i>'
+        '<div class="lc-rim"><div class="lc-card" id="lc-card">'
+        '<h1 class="lc-title">LIBRARY CARD</h1>' + head +
+        '<div class="lc-cols"><span>DATE DUE</span><span>TITLE</span><span>DATE RETURNED</span></div>'
+        f'<div class="lc-body"><div class="lc-left">{left}</div>'
+        '<div class="lc-mid"><p class="lc-ask">Would you like to check out your library card?</p>'
+        '<button class="lc-btn" id="lc-go" type="button">YES, CHECK ME OUT &#9825;</button>'
+        '<p class="lc-note">no late fees, ever</p></div><div class="lc-right"></div></div>'
+        '<div class="lc-foot">' + head + '</div>'
+        '<div class="lc-slam"><span>CHECKED OUT</span></div>'
+        '</div></div></div></div>'
+        '<noscript><style>#wrapped{display:block}.landing{display:none}</style></noscript>'
+    )
+
+
 def render(s):
     month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     mx = max(s["months"]) or 1
@@ -263,8 +356,8 @@ def render(s):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My {YEAR} Reading Wrapped</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Literata:wght@400;600&display=swap" rel="stylesheet">
-<style>{CSS}</style></head><body><main>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Literata:wght@400;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>{CSS}{LANDING_CSS}</style></head><body>{landing_html(s)}<div id="wrapped"><main>
 <div class="hero"><h1>Your {YEAR}<br>in books</h1><p>{s["n"]} finished, {s["pages_total"]:,} pages turned.</p></div>
 
 <section><h2>Books read</h2><div class="big">{s["n"]} <span style="font-size:.4em;color:var(--soft)">of {s["goal"]}</span></div>
@@ -290,7 +383,7 @@ def render(s):
 
 <section><h2>Most read author</h2>{author}</section>
 <section><h2>Standalones vs series</h2>{bars([(k, v, v / max(1, sum(x[1] for x in s["series"])) * 100) for k, v in s["series"]], "var(--plum)")}</section>
-</main></body></html>"""
+</main></div>{LANDING_JS}</body></html>"""
 
 
 # ───────────────────────── 5. RUN ─────────────────────────
