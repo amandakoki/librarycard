@@ -1,13 +1,4 @@
-"""
-Reading Wrapped
----------------
-Turns a spreadsheet (.csv / .xlsx) or a Goodreads export into reading_wrapped.html.
 
-Usage:
-    pip install pandas openpyxl
-    python reading_wrapped.py                 # uses SOURCE below
-    python reading_wrapped.py my_books.xlsx   # or pass a file
-"""
 import re
 import sys
 from collections import Counter
