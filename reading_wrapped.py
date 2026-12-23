@@ -13,12 +13,11 @@ SOURCE = "https://docs.google.com/spreadsheets/d/1jlPeaG0Gqe4pj8jALObuA8-ogE-kEa
 # or a local .csv / .xlsx file, so one can export their goodreads data and stuff
 GID = None                    # tab id: the number after gid= in the sheet's URL when the right tab is open. None = first tab.
 YEAR = 2026
-GOAL = 50                     # your reading goal for the year
+GOAL = 50                     # your reading goal for the year, is different for every person. just used my own data from my spreadsheet
 OUT = "reading_wrapped.html"
-NAME = "koki"                # name shown on the library card
+NAME = "koki"                # user's name shown on the library card
 
-# Column names are matched case-insensitively. Add your own header names
-# to any list if your spreadsheet uses something different.
+# column names are matched case-insensitively
 COLUMNS = {
     "title":       ["title", "book", "name"],
     "author":      ["author", "authors"],
@@ -40,9 +39,9 @@ SERIES_MAP = {
 SERIES_ORDER = ["Standalone", "Duology", "Trilogy", "Series", "Saga"]
 
 
-# ───────────────────────── 2. LOAD + CLEAN ─────────────────────────
+#  2. LOAD + CLEAN 
 def sheet_csv_url(link):
-    """Turn a normal Google Sheets link into its CSV export link."""
+    """yurn a normal google gheets link into its CSV export link."""
     m = re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", link)
     if not m:
         raise ValueError("That doesn't look like a Google Sheets link.")
@@ -121,7 +120,7 @@ def prepare(df):
     return df
 
 
-# ───────────────────────── 3. STATS ─────────────────────────
+#  3. STATS
 def distribution(lists):
     c = Counter(x for items in lists for x in items)
     total = sum(c.values())
@@ -181,7 +180,7 @@ def compute(df):
     }
 
 
-# ───────────────────────── 4. HTML ─────────────────────────
+#  4. HTML 
 CSS = """
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -449,7 +448,7 @@ def render(s):
             f'<script>{JS}</script></body></html>')
 
 
-# ───────────────────────── 5. RUN ─────────────────────────
+#  5. RUN
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else SOURCE
     raw = load(path)
