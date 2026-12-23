@@ -7,10 +7,10 @@ from html import escape
 
 import pandas as pd
 
-# ───────────────────────── 1. SETTINGS ─────────────────────────
+#  1. SETTINGS:
 SOURCE = "https://docs.google.com/spreadsheets/d/1jlPeaG0Gqe4pj8jALObuA8-ogE-kEaWVzhH4B24Q6J0/edit?usp=sharing"
-# SOURCE can be a Google Sheets link (must be shared as "Anyone with the link: Viewer"),
-# or a local .csv / .xlsx file such as "books.csv".
+# SOURCE can be a google sheets link (must be shared as "Anyone with the link: Viewer"),
+# or a local .csv / .xlsx file, so one can export their goodreads data and stuff
 GID = None                    # tab id: the number after gid= in the sheet's URL when the right tab is open. None = first tab.
 YEAR = 2026
 GOAL = 50                     # your reading goal for the year
