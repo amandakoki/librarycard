@@ -580,16 +580,31 @@ body{background-color:var(--bg)}
 .lc-body{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--row) - 1px),var(--line) calc(var(--row) - 1px),var(--line) var(--row))}
 .track,.bar{background:var(--soft)}
 .bl{border-bottom-color:var(--line)}
-.themes{position:fixed;top:10px;right:12px;z-index:10;display:flex;align-items:center;gap:7px;background:var(--paper);border:2px solid var(--red);border-radius:20px;padding:5px 10px;font-family:'Special Elite',monospace;font-size:.68rem;color:var(--red)}
-.themes button{width:18px;height:18px;border-radius:50%;border:2px solid #fff;cursor:pointer;padding:0}
-.themes button.on{outline:2px solid var(--red)}
-.stage{padding-top:52px}
-.lc-card{height:calc(100vh - 146px);height:calc(100dvh - 146px)}
+.themes{position:fixed;top:8px;right:10px;z-index:10;display:flex;align-items:center;gap:6px;font-family:'Special Elite',monospace;font-size:.68rem;color:var(--red)}
+.themes button{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--paper);cursor:pointer;transform:rotate(-8deg)}
+.themes button:nth-of-type(even){transform:rotate(7deg)}
+.themes button.on{box-shadow:0 0 0 2.5px var(--red);transform:scale(1.1)}
+.themes svg{display:block;width:100%;height:100%}
+.stage{padding-top:64px}
+.lc-card{height:calc(100vh - 158px);height:calc(100dvh - 158px)}
 """
 
-THEME_HTML = ('<div class="themes"><span>swap stamps &#10047;</span>'
-    + "".join(f'<button type="button" data-theme-pick="{n}" aria-label="{n} theme" style="background:{c}"></button>'
-              for n, c in [("pink", "#e8789f"), ("green", "#79ab7f"), ("blue", "#6f9fd0"), ("yellow", "#e0ae35")])
+ICONS = {
+    "pink": ("#c4507a", '<circle cx="20" cy="20" r="6"/><path d="M14.5 18L8 14v12l6.5-4M25.5 18L32 14v12l-6.5-4M17 22q0-6 6-4"/>'),
+    "green": ("#2f6b45", "".join(
+        f'<path transform="rotate({a} 20 19)" d="M20 19C14 16 13 11 16.5 10.5Q19 10 20 12Q21 10 23.5 10.5C27 11 26 16 20 19Z"/>'
+        for a in (45, 135, 225, 315)) + '<path d="M20 19Q20 26 23 31"/>'),
+    "blue": ("#28598f", '<path d="M10 21Q11 11 20 11T30 21Q27.5 18.5 25 21Q22.5 18.5 20 21Q17.5 18.5 15 21Q12.5 18.5 10 21ZM20 21v7q0 3-2.5 3T15 29M13 24l-1 3M26 24l-1 3M29 27l-1 3"/>'),
+    "yellow": ("#a87400", '<circle cx="20" cy="20" r="5"/><path d="M20 8v4M20 28v4M8 20h4M28 20h4M11.5 11.5l3 3M25.5 25.5l3 3M28.5 11.5l-3 3M14.5 25.5l-3 3"/>'),
+}
+
+THEME_HTML = ('<div class="themes"><span>swap stamps</span>'
+    + "".join(
+        f'<button type="button" data-theme-pick="{name}" aria-label="{name} theme" style="color:{colour}">'
+        '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="15.8" stroke-width=".8" stroke-dasharray="1 2.5"/>'
+        f'{art}</svg></button>'
+        for name, (colour, art) in ICONS.items())
     + '</div>')
 
 THEME_JS = """
