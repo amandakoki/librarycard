@@ -793,7 +793,7 @@ def render(s):
     if not list_html:
         list_html = '<p class="empty">No finished books found for this year.</p>'
     else:
-        list_html = f'<p class="hand">{s["n"]} books, in the order you finished them.</p>' + list_html
+        list_html = f'<p class="hand">All {s["n"]} books, in the order you finished them.</p>' + list_html
 
     pages = []  # (title, body)
     pages.append(("CHECKOUT RECORD",
