@@ -1,4 +1,3 @@
-
 import re
 import sys
 from collections import Counter
@@ -33,6 +32,7 @@ HAND_FONTS = {
     "Handlee":            ("Handlee", False, 0.85),
     "Covered By Your Grace": ("Covered+By+Your+Grace", False, 1.15),
 }
+PHONE_TEXT_SCALE = 0.88       # handwriting size on phones, as a share of desktop size (1 = same size)
 
 # Column names are matched case-insensitively. Add your own header names
 # to any list if your spreadsheet uses something different.
@@ -437,7 +437,8 @@ body{background:#f6b8cc;background-image:radial-gradient(rgba(255,255,255,.35) 1
   height:calc(100vh - 118px);height:calc(100dvh - 118px);max-height:760px;min-height:540px}
 .lc-pages{position:relative;flex:1;min-height:0}
 .page{position:absolute;inset:0;display:none;flex-direction:column}
-.page.on{display:flex;animation:pagein .35s ease}
+.page.on{display:flex}
+.page.on.fade{animation:pagein .35s ease}
 @keyframes pagein{from{opacity:0}to{opacity:1}}
 .lc-title{font-family:'Special Elite','Courier New',monospace;font-weight:400;font-size:clamp(1.5rem,6.5vw,2.3rem);letter-spacing:.08em;text-align:center;margin:0 0 12px}
 .lc-head{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1.3fr;height:58px;flex:none;border:1px solid var(--muted);font-family:'Special Elite',monospace;font-size:.58rem;letter-spacing:.05em}
@@ -521,6 +522,8 @@ body{background:#f6b8cc;background-image:radial-gradient(rgba(255,255,255,.35) 1
   .nb{padding:7px 8px;font-size:.68rem}.lc-head{font-size:.5rem}.lc-head b{font-size:calc(1.35rem*var(--hs))}.lc-head span:last-child{font-size:1rem}}
 @media (prefers-reduced-motion:reduce){.page.on{animation:none}.lc-slam span{animation-duration:.01s!important}}
 @media (max-width:480px){.lc-head{grid-template-columns:1.3fr 1.3fr 1fr 1.3fr}.lc-head b{white-space:nowrap}}
+/* phone: smaller intro text so the whole first page fits without scrolling */
+@media (max-width:480px){.lc-ask{font-size:calc(1.6rem*var(--hs))}.btn{font-size:.82rem;padding:6px 10px;line-height:1.15;margin:4px 0 0 2px}.lc-note{font-size:calc(1.15rem*var(--hs))}.lc-body{overflow:hidden}}
 """
 
 JS = """
@@ -531,8 +534,9 @@ JS = """
       cur=0,busy=false,n=pages.length,
       reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       fwd=['CHECKED OUT','STAMPED','DUE SOON','RENEWED'],fi=0;
-  function show(i){
-    pages.forEach(function(p,k){p.classList.toggle('on',k===i);p.setAttribute('aria-hidden',k===i?'false':'true');});
+  show(0);
+  function show(i,animate){
+    pages.forEach(function(p,k){p.classList.toggle('on',k===i);p.classList.toggle('fade',k===i&&!!animate);p.setAttribute('aria-hidden',k===i?'false':'true');});
     dots.forEach(function(d,k){d.classList.toggle('on',k===i);});
     prev.disabled=(i===0);
     next.textContent=(i===n-1)?'START OVER \\u21BA':'NEXT \\u25B8';
@@ -545,7 +549,7 @@ JS = """
     slamTxt.textContent=dir>0?fwd[fi++%fwd.length]:'RETURNED';
     slam.style.setProperty('--rot',(-8-Math.floor(Math.random()*8))+'deg');
     slam.className='lc-slam hit';
-    setTimeout(function(){cur=to;show(cur);slam.className='lc-slam out';},430);
+    setTimeout(function(){cur=to;show(cur,true);slam.className='lc-slam out';},430);
     setTimeout(function(){slam.className='lc-slam';busy=false;},800);
   }
   function step(d){
@@ -663,7 +667,7 @@ def intro_page(s, i, total):
     for k, stamp in enumerate(s["stamps"][:len(slots)]):
         rows[slots[k]] = (stamp, "red" if k % 2 == 0 else "")
     left = "".join(f'<div class="st {r[1]}">{escape(r[0])}</div>' if r else '<div class="st"></div>' for r in rows)
-    return ('<section class="page"><h1 class="lc-title">LIBRARY CARD</h1>' + head_html(i, total) +
+    return ('<section class="page on"><h1 class="lc-title">LIBRARY CARD</h1>' + head_html(i, total) +
             '<div class="lc-cols"><span>DATE DUE</span><span>TITLE</span><span>BACK</span></div>'
             f'<div class="lc-body"><div>{left}</div><div class="lc-mid">'
             '<p class="lc-ask">Would you like to check out your library card?</p>'
@@ -788,7 +792,8 @@ def stretch_html(s):
 def hand_setup():
     fam, bold, scale = HAND_FONTS.get(HAND_FONT, (HAND_FONT.replace(" ", "+"), False, 0.9))
     css = (":root{--hand:'" + HAND_FONT + "','Comic Sans MS',cursive;--hand-w:" + ("700" if bold else "400") +
-           ";--hs:" + str(scale) + "}")
+           ";--hs:" + str(scale) + "}"
+           "@media (max-width:480px){:root{--hs:" + str(round(scale * PHONE_TEXT_SCALE, 3)) + "}}")
     link = "https://fonts.googleapis.com/css2?family=Special+Elite&family=" + fam + "&family=Literata:wght@400;600&display=swap"
     return css, link
 
@@ -907,7 +912,7 @@ def render(s):
     for i, (title, body) in enumerate(pages, start=1):
         html_pages += (f'<section class="page"><h1 class="lc-title">{title}</h1>{head_html(i, total)}'
                        f'<div class="pg-body">{body}</div></section>')
-    dots = "".join(f'<button class="dot" type="button" data-go="{k}" aria-label="Go to page {k + 1}"></button>' for k in range(total))
+    dots = "".join(f'<button class="dot{" on" if k == 0 else ""}" type="button" data-go="{k}" aria-label="Go to page {k + 1}"></button>' for k in range(total))
 
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -916,7 +921,7 @@ def render(s):
             f'<link href="{hand_link}" rel="stylesheet">'
             f'<style>{hand_css}{CSS}{THEME_CSS}</style></head><body>{THEME_HTML}<div class="stage"><div class="lc-frame"><i class="lc-l"></i><i class="lc-r"></i>'
             '<div class="lc-rim"><div class="lc-card"><div class="lc-pages">' + html_pages + '</div>'
-            '<div class="lc-nav"><button class="nb" id="prev" type="button">&#9666; PREV</button>'
+            '<div class="lc-nav"><button class="nb" id="prev" type="button" disabled>&#9666; PREV</button>'
             f'<div class="dots">{dots}</div><button class="nb" id="next" type="button">NEXT &#9656;</button></div>'
             '<div class="lc-slam" id="slam"><span id="slamtxt">CHECKED OUT</span></div>'
             '</div></div></div></div>'
