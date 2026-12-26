@@ -13,7 +13,7 @@ SOURCE = "https://docs.google.com/spreadsheets/d/1jlPeaG0Gqe4pj8jALObuA8-ogE-kEa
 GID = None                    # tab id: the number after gid= in the sheet's URL when the right tab is open. None = first tab.
 YEAR = 2026
 GOAL = 50                     # your reading goal for the year
-OUT = "reading_wrapped.html"
+OUT = "index.html"
 NAME = "koki"                # name shown on the library card
 
 # Handwriting font. Pick one of the names below, or any other Google Fonts name
