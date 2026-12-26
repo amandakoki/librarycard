@@ -520,6 +520,7 @@ body{background:#f6b8cc;background-image:radial-gradient(rgba(255,255,255,.35) 1
 @media (max-width:480px){.lc-cols,.lc-body{grid-template-columns:64px 1fr 28px}.st{font-size:.56rem}.lc-frame{padding:16px}.lc-rim{padding:10px}.lc-card{padding:14px 10px 10px}
   .nb{padding:7px 8px;font-size:.68rem}.lc-head{font-size:.5rem}.lc-head b{font-size:calc(1.35rem*var(--hs))}.lc-head span:last-child{font-size:1rem}}
 @media (prefers-reduced-motion:reduce){.page.on{animation:none}.lc-slam span{animation-duration:.01s!important}}
+@media (max-width:480px){.lc-head{grid-template-columns:1.3fr 1.3fr 1fr 1.3fr}.lc-head b{white-space:nowrap}}
 """
 
 JS = """
@@ -561,13 +562,13 @@ JS = """
     if(e.key==='ArrowRight'||e.key==='PageDown')step(1);
     else if(e.key==='ArrowLeft'||e.key==='PageUp')step(-1);
   });
-  var x0=null;
-  document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
+    var x0=null,y0=null;
+  document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
   document.addEventListener('touchend',function(e){
-    if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;
-    if(Math.abs(dx)>60)step(dx<0?1:-1);
+    if(x0===null)return;
+    var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
   },{passive:true});
-  show(0);
 })();
 """
 THEME_CSS = """
@@ -886,7 +887,7 @@ def render(s):
                             f'<div class="hand">{len(titles)} book{"s" if len(titles) != 1 else ""} this year: {shown}</div></div>')
     else:
         heading, author_html = "AUTHOR OF THE YEAR", '<p class="empty">No author data.</p>'
-    pages.append(("MOST BORROWED", f'<div class="sec">{heading}</div>{author_html}'))
+    pages.append(("AUTHORS IN STOCK", f'<div class="sec">{heading}</div>{author_html}'))
     pages.append(("OVERDUE &amp; RENEWED",
         '<div class="stat-grid">'
         f'<div class="stat"><div class="k">Returned unfinished (DNF)</div><div class="v xl">{s["dnf"]}</div>'
