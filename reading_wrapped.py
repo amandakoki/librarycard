@@ -176,7 +176,7 @@ PHASE_COMMENTS = {
     "contemporary": "Real life, but make it dramatic.",
     "dystopian": "Everything was bleak and you could not look away.",
     "young adult": "Covid stole your teenagehood, you're so valid to steal some back",
-    "lgbtq": "Queer joy and heartache, in that order.",
+    "lgbtq": "Give me sunshine I need your eyes",
     "literary": "You were feeling very thoughtful and a little tortured.",
     "classic": "Dusty spines and big opinions.",
     "non-fiction": "Fun facts, unlimited. You were so informed.",
