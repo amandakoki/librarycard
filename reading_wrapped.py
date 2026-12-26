@@ -1,13 +1,4 @@
-"""
-Reading Wrapped
----------------
-Turns a spreadsheet (.csv / .xlsx) or a Goodreads export into reading_wrapped.html.
 
-Usage:
-    pip install pandas openpyxl
-    python reading_wrapped.py                 # uses SOURCE below
-    python reading_wrapped.py my_books.xlsx   # or pass a file
-"""
 import re
 import sys
 from collections import Counter
@@ -176,7 +167,7 @@ def distribution(lists):
 PHASE_COMMENTS = {
     "sci-fi": "Consider the quote 'to infinity and beyond' for your headstone maybe.",
     "fantasy": "Don't worry. Sam Altman can't reach you here",
-    "romantasy": "Dragons and kissing, the best of both worlds.",
+    "romantasy": "The best of both worlds.",
     "romance": "Making up for your lack of a love life irl, huh?",
     "thriller": "Lights on, doors locked, just one more chapter.",
     "mystery": "Trust NOBODY, suspect EVERYBODY.",
@@ -184,7 +175,7 @@ PHASE_COMMENTS = {
     "historical": "Yeah, I wouldn't want to live in 2026 either",
     "contemporary": "Real life, but make it dramatic.",
     "dystopian": "Everything was bleak and you could not look away.",
-    "young adult": "Teenage feelings, fully reactivated.",
+    "young adult": "Covid stole your teenagehood, you're so valid to steal some back",
     "lgbtq": "Queer joy and heartache, in that order.",
     "literary": "You were feeling very thoughtful and a little tortured.",
     "classic": "Dusty spines and big opinions.",
@@ -519,8 +510,7 @@ body{background:#f6b8cc;background-image:radial-gradient(rgba(255,255,255,.35) 1
 .stars{color:var(--pink);font-size:1.3rem;letter-spacing:3px;margin-top:4px}
 .empty{font-family:var(--hand);font-size:calc(1.4rem*var(--hs));color:var(--muted)}
 .bk{margin-top:10px}
-.bl{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #e3cfc8}
-.bl .d{font-family:'Special Elite',monospace;font-size:.68rem;color:var(--red)}
+.bl{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #e3cfc8}.bl .d{font-family:'Special Elite',monospace;font-size:.68rem;color:var(--red)}
 .bl .t{font-family:var(--hand);font-weight:var(--hand-w);font-size:calc(1.3rem*var(--hs));line-height:1.1}
 .bl .a{font-family:'Special Elite',monospace;font-size:.62rem;color:var(--muted);margin-top:1px}
 .bl .r{font-family:'Special Elite',monospace;font-size:.8rem;color:var(--red);text-align:right;white-space:nowrap}
@@ -580,6 +570,42 @@ JS = """
   show(0);
 })();
 """
+THEME_CSS = """
+:root{--bg:#f6b8cc;--line:#ecdcd5;--soft:#ecd9d4}
+:root[data-theme="green"]{--bg:#c3dcc0;--rose-dark:#3f6b4a;--rose-mid:#9cc29f;--paper:#f8fbf3;--red:#2f6b45;--pink:#79ab7f;--muted:#56685a;--ink:#1d2b20;--line:#dbe6d6;--soft:#dde8d8}
+:root[data-theme="blue"]{--bg:#bdd7ee;--rose-dark:#335c8a;--rose-mid:#93b9de;--paper:#f5f9fd;--red:#28598f;--pink:#6f9fd0;--muted:#536579;--ink:#18263a;--line:#d8e4ef;--soft:#dae6f1}
+:root[data-theme="yellow"]{--bg:#f7e3a1;--rose-dark:#a9791c;--rose-mid:#efcb62;--paper:#fffaea;--red:#8a5d00;--pink:#e0ae35;--muted:#75643c;--ink:#332812;--line:#efe3bf;--soft:#f0e4c0}
+body{background-color:var(--bg)}
+.pg-body{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--line) 35px,var(--line) 36px)}
+.lc-body{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--row) - 1px),var(--line) calc(var(--row) - 1px),var(--line) var(--row))}
+.track,.bar{background:var(--soft)}
+.bl{border-bottom-color:var(--line)}
+.themes{position:fixed;top:10px;right:12px;z-index:10;display:flex;align-items:center;gap:7px;background:var(--paper);border:2px solid var(--red);border-radius:20px;padding:5px 10px;font-family:'Special Elite',monospace;font-size:.68rem;color:var(--red)}
+.themes button{width:18px;height:18px;border-radius:50%;border:2px solid #fff;cursor:pointer;padding:0}
+.themes button.on{outline:2px solid var(--red)}
+.stage{padding-top:52px}
+.lc-card{height:calc(100vh - 146px);height:calc(100dvh - 146px)}
+"""
+
+THEME_HTML = ('<div class="themes"><span>swap stamps &#10047;</span>'
+    + "".join(f'<button type="button" data-theme-pick="{n}" aria-label="{n} theme" style="background:{c}"></button>'
+              for n, c in [("pink", "#e8789f"), ("green", "#79ab7f"), ("blue", "#6f9fd0"), ("yellow", "#e0ae35")])
+    + '</div>')
+
+THEME_JS = """
+(function(){
+  var btns=document.querySelectorAll('[data-theme-pick]');
+  function set(name){
+    document.documentElement.setAttribute('data-theme',name);
+    btns.forEach(function(b){b.classList.toggle('on',b.getAttribute('data-theme-pick')===name);});
+    try{localStorage.setItem('card-theme',name);}catch(e){}
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute('data-theme-pick'));});});
+  var saved='pink';
+  try{saved=localStorage.getItem('card-theme')||'pink';}catch(e){}
+  set(saved);
+})();
+"""
 
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
@@ -625,7 +651,7 @@ def intro_page(s, i, total):
             f'<div class="lc-body"><div>{left}</div><div class="lc-mid">'
             '<p class="lc-ask">Would you like to check out your library card?</p>'
             '<button class="btn" type="button" data-go="next">YES, CHECK ME OUT &#9825;</button>'
-            '<p class="lc-note">no late fees, ever</p></div><div></div></div></section>')
+            '<p class="lc-note">no late fees, ever!</p></div><div></div></div></section>')
 
 
 GENRE_NOUNS = {
@@ -669,7 +695,7 @@ def personality_html(s):
     if genre:
         bits.append(f"{escape(genre[0])} made up {genre[2]:.0f}% of your year.")
     if trope:
-        bits.append(f"Your favourite trope was {escape(trope[0].lower())}.")
+        bits.append(f"Your favourite theme was {escape(trope[0].lower())}.")
     main = (f'<div class="entry"><span class="tag">YOU ARE</span>'
             f'<div class="phase-name" style="font-size:clamp(1.5rem,7vw,2.1rem)">{escape(title)}</div>'
             f'<div class="by" style="font-size:.78rem;line-height:1.6">{" ".join(bits)}</div></div>')
@@ -731,7 +757,7 @@ def stretch_html(s):
             out += (f'<div class="entry"><span class="tag">LONGEST BREAK</span>'
                     f'<div class="v">{d["days"]} <small>day{"s" if d["days"] != 1 else ""}</small></div>'
                     f'<div class="by">{fmt_d(d["from"])} to {fmt_d(d["to"])}</div>'
-                    f'<div class="hand">No book on the go. Even readers need a breather.</div></div>')
+                    f'<div class="hand">Finally remembered you had a life?</div></div>')
         else:
             out += '<div class="entry"><span class="tag">LONGEST BREAK</span><div class="hand">Not a single day without a book on the go.</div></div>'
     elif st["wait"]:
@@ -786,10 +812,9 @@ def render(s):
     for b in s["books"]:
         d = b["date"]
         when = f"{d:%b} {d.day}".upper() if pd.notna(d) else ""
-        rating = f'{b["rating"]:g}&#9733;' if b["rating"] is not None else "&ndash;"
         again = " &#8635;" if b["reread"] else ""
         list_html += (f'<div class="bl"><span class="d">{when}</span><div><div class="t">{escape(b["title"])}{again}</div>'
-                      f'<div class="a">{escape(b["author"])}</div></div><span class="r">{rating}</span></div>')
+                      f'<div class="a">{escape(b["author"])}</div></div></div>')
     if not list_html:
         list_html = '<p class="empty">No finished books found for this year.</p>'
     else:
@@ -804,7 +829,7 @@ def render(s):
         f'<div class="stat"><div class="k">Average book length</div><div class="v">{s["pages_avg"]} <small>pages</small></div></div>'
         f'<div class="stat"><div class="k">Pages per day</div><div class="v">{s["pages_per_day"]}</div><div class="hand">over {s["days"]} days</div></div>'
         '</div>'))
-    pages.append(("ALL YOUR BOOKS", list_html))
+    pages.append(("BORROWED BOOKS", list_html))
     pages.append(("DATE DUE: BY MONTH",
         f'<div class="mchart">{chart}</div><div class="mlabels">{labels}</div>{busy}'))
     pages.append(("SUBJECT CATALOG",
@@ -824,15 +849,17 @@ def render(s):
 
     sp = s["speed"]
     if sp["quick"]:
-        speed_html = (f'<div class="stat"><div class="k">Average time per book</div><div class="v">{sp["avg"]:g} <small>days</small></div></div>'
-                      + speed_entry("QUICKEST RETURN", sp["quick"], sp["quick_days"])
-                      + speed_entry("LONGEST LOAN", sp["slow"], sp["slow_days"]))
+        speed_html = (
+        speed_entry("QUICKEST RETURN", sp["quick"], sp["quick_days"])
+        + speed_entry("LONGEST LOAN", sp["slow"], sp["slow_days"])
+    )
     elif sp["has_start"]:
         speed_html = '<p class="empty">Found start dates, but none of them come before the finish dates. Check the columns.</p>'
     else:
         speed_html = '<p class="empty">To see this page, add a start date column to your sheet (like "Date Started") and run the script again.</p>'
     pages.append(("FASTEST &amp; SLOWEST", speed_html))
     pages.append(("BUSIEST STRETCH", stretch_html(s)))
+    
 
     auth = s["top_authors"]
     if auth:
@@ -870,13 +897,13 @@ def render(s):
             f'<title>{escape(NAME)}\'s {YEAR} Library Card</title>'
             '<link rel="preconnect" href="https://fonts.googleapis.com">'
             f'<link href="{hand_link}" rel="stylesheet">'
-            f'<style>{hand_css}{CSS}</style></head><body><div class="stage"><div class="lc-frame"><i class="lc-l"></i><i class="lc-r"></i>'
+            f'<style>{hand_css}{CSS}{THEME_CSS}</style></head><body>{THEME_HTML}<div class="stage"><div class="lc-frame"><i class="lc-l"></i><i class="lc-r"></i>'
             '<div class="lc-rim"><div class="lc-card"><div class="lc-pages">' + html_pages + '</div>'
             '<div class="lc-nav"><button class="nb" id="prev" type="button">&#9666; PREV</button>'
             f'<div class="dots">{dots}</div><button class="nb" id="next" type="button">NEXT &#9656;</button></div>'
             '<div class="lc-slam" id="slam"><span id="slamtxt">CHECKED OUT</span></div>'
             '</div></div></div></div>'
-            f'<script>{JS}</script></body></html>')
+            f'<script>{JS}{THEME_JS}</script></body></html>')
 
 
 # ───────────────────────── 5. RUN ─────────────────────────
